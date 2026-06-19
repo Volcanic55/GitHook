@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHook — Viral Tech Content Generator</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            background-color: #09090b;
+            font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+            color: #fafafa;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.015) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.015) 1px, transparent 1px);
+            background-size: 48px 48px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .content { position: relative; z-index: 1; }
+
+        .card {
+            background: #111113;
+            border: 1px solid #27272a;
+            border-radius: 16px;
+            transition: border-color 0.2s;
+        }
+
+        input, textarea, select {
+            background: #09090b;
+            border: 1px solid #27272a;
+            border-radius: 10px;
+            color: #fafafa;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            outline: none;
+        }
+        input::placeholder, textarea::placeholder { color: #52525b; }
+        input:focus, textarea:focus, select:focus {
+            border-color: #71717a;
+            box-shadow: 0 0 0 3px rgba(113,113,122,0.12);
+        }
+        select option { background: #18181b; }
+
+        /* Spinners */
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner {
+            width: 16px; height: 16px;
+            border: 2px solid rgba(0,0,0,0.25);
+            border-top-color: #000;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            flex-shrink: 0;
+        }
+        .spinner-sm {
+            width: 13px; height: 13px;
+            border: 2px solid rgba(255,255,255,0.15);
+            border-top-color: #a1a1aa;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes fadeSlideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+        .output-appear { animation: fadeSlideIn 0.4s ease forwards; }
+
+        /* GitHub import section slide */
+        @keyframes slideDown {
+            from { opacity: 0; max-height: 0; transform: translateY(-6px); }
+            to   { opacity: 1; max-height: 200px; transform: translateY(0); }
+        }
+        .slide-down { animation: slideDown 0.25s ease forwards; overflow: hidden; }
+
+        .btn-primary {
+            background: #fafafa;
+            color: #09090b;
+            font-weight: 600;
+            font-size: 0.875rem;
+            border-radius: 10px;
+            padding: 0.75rem 1.25rem;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: background 0.15s, transform 0.1s, opacity 0.15s;
+            width: 100%;
+        }
+        .btn-primary:hover:not(:disabled) { background: #e4e4e7; }
+        .btn-primary:active:not(:disabled) { transform: scale(0.98); }
+        .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .btn-secondary {
+            background: transparent;
+            color: #a1a1aa;
+            font-size: 0.75rem;
+            font-weight: 500;
+            border: 1px solid #27272a;
+            border-radius: 8px;
+            padding: 0.375rem 0.875rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
+            white-space: nowrap;
+        }
+        .btn-secondary:hover { background: #18181b; color: #fafafa; border-color: #3f3f46; }
+        .btn-secondary:active { transform: scale(0.96); }
+        .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* GitHub fetch button — subtle blue tint */
+        .btn-fetch {
+            background: #0f172a;
+            color: #7dd3fc;
+            font-size: 0.8125rem;
+            font-weight: 500;
+            border: 1px solid #1e3a5f;
+            border-radius: 8px;
+            padding: 0.6rem 1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s, border-color 0.15s, transform 0.1s;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .btn-fetch:hover:not(:disabled) { background: #172034; border-color: #2563eb55; }
+        .btn-fetch:active:not(:disabled) { transform: scale(0.97); }
+        .btn-fetch:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* GitHub import panel */
+        .github-panel {
+            background: #0d1117;
+            border: 1px solid #1e3a5f;
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        /* Toggle chip */
+        .toggle-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #7dd3fc;
+            background: #0f172a;
+            border: 1px solid #1e3a5f;
+            border-radius: 99px;
+            padding: 4px 12px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+            user-select: none;
+        }
+        .toggle-chip:hover { background: #172034; border-color: #2563eb55; }
+
+        label {
+            display: block;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #71717a;
+            margin-bottom: 8px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 99px;
+            padding: 3px 10px;
+            color: #71717a;
+            transition: background 0.2s, border-color 0.2s, color 0.2s;
+        }
+        .badge-dot {
+            width: 6px; height: 6px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 6px #22c55e88;
+            transition: background 0.2s, box-shadow 0.2s;
+        }
+        .badge.live { background: #0f1f0f; border-color: #166534; color: #86efac; }
+        .badge.live .badge-dot { background: #22c55e; box-shadow: 0 0 8px #22c55eaa; }
+
+        .select-wrap { position: relative; }
+        .select-wrap::after {
+            content: '';
+            position: absolute;
+            right: 14px; top: 50%;
+            transform: translateY(-50%);
+            border: 5px solid transparent;
+            border-top: 6px solid #52525b;
+            pointer-events: none;
+        }
+        .select-wrap select { appearance: none; padding-right: 2.5rem; }
+
+        #outputText {
+            font-family: ui-monospace, 'Cascadia Code', 'Fira Code', monospace;
+            font-size: 0.8125rem;
+            line-height: 1.7;
+            color: #d4d4d8;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .divider { border: none; border-top: 1px solid #1c1c1f; margin: 0; }
+
+        /* Error toast */
+        #errorToast {
+            display: none;
+            background: #1c0a0a;
+            border: 1px solid #7f1d1d;
+            border-radius: 10px;
+            padding: 12px 16px;
+            font-size: 0.8125rem;
+            color: #fca5a5;
+            margin-bottom: 20px;
+            animation: fadeSlideIn 0.3s ease forwards;
+            gap: 10px;
+            align-items: flex-start;
+        }
+        #errorToast.show { display: flex; }
+
+        /* Repo meta pill row */
+        .meta-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        .meta-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.7rem;
+            background: #0f172a;
+            border: 1px solid #1e3a5f;
+            border-radius: 99px;
+            padding: 3px 10px;
+            color: #93c5fd;
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="content border-b border-zinc-900 bg-zinc-950/70 backdrop-blur-md px-6 py-3.5 sticky top-0 z-50">
+        <div class="max-w-3xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-3">
+                <div style="background:#fafafa;color:#09090b;font-weight:900;font-size:0.875rem;letter-spacing:-0.04em;padding:5px 8px;border-radius:8px;">GH</div>
+                <span style="font-weight:700;font-size:1rem;letter-spacing:-0.02em;">
+                    GitHook
+                    <span style="font-size:0.7rem;color:#52525b;font-weight:400;font-family:monospace;margin-left:6px;">v3.0</span>
+                </span>
+            </div>
+            <div id="statusBadge" class="badge">
+                <div class="badge-dot"></div>
+                <span id="statusText">Offline Mode</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main -->
+    <main class="content max-w-3xl mx-auto w-full px-4 py-14 flex-grow">
+
+        <!-- Hero -->
+        <div class="text-center mb-10">
+            <h1 style="font-size:clamp(1.75rem,4vw,2.5rem);font-weight:800;letter-spacing:-0.04em;line-height:1.15;background:linear-gradient(135deg,#fafafa 30%,#71717a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
+                Turn your code into<br>viral content.
+            </h1>
+            <p style="margin-top:10px;color:#71717a;font-size:0.875rem;max-width:380px;margin-left:auto;margin-right:auto;line-height:1.6;">
+                Import directly from GitHub or paste your description — then generate threads, posts &amp; hooks instantly.
+            </p>
+        </div>
+
+        <!-- Card -->
+        <div class="card p-6" style="box-shadow:0 0 0 1px rgba(255,255,255,0.04),0 24px 60px rgba(0,0,0,0.5);">
+
+            <!-- ── GitHub Import Panel ── -->
+            <div style="margin-bottom:24px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                    <label style="margin:0;">Import from GitHub</label>
+                    <button class="toggle-chip" onclick="toggleGitHub()" id="toggleChip">
+                        <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+                            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+                        </svg>
+                        Import from GitHub
+                    </button>
+                </div>
+
+                <!-- GitHub input — hidden by default -->
+                <div id="githubPanel" style="display:none;">
+                    <div class="github-panel">
+                        <div style="display:flex;gap:10px;align-items:stretch;">
+                            <input
+                                type="url"
+                                id="githubUrl"
+                                placeholder="https://github.com/username/repo-name"
+                                style="width:100%;padding:10px 14px;font-size:0.8125rem;border-color:#1e3a5f;background:#090e16;"
+                                onkeydown="if(event.key==='Enter') fetchGitHub()"
+                            />
+                            <button id="fetchBtn" class="btn-fetch" onclick="fetchGitHub()">
+                                <svg id="fetchIcon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                                </svg>
+                                <span id="fetchLabel">Fetch</span>
+                            </button>
+                        </div>
+                        <!-- Meta pills shown after successful fetch -->
+                        <div id="repoMeta" class="meta-row" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Error Toast -->
+            <div id="errorToast">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#f87171" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+                    <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+                </svg>
+                <span id="errorMsg">Something went wrong.</span>
+            </div>
+
+            <!-- Divider with OR label -->
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
+                <div style="flex:1;height:1px;background:#1c1c1f;"></div>
+                <span style="font-size:0.7rem;color:#3f3f46;font-weight:500;letter-spacing:0.06em;">OR ENTER MANUALLY</span>
+                <div style="flex:1;height:1px;background:#1c1c1f;"></div>
+            </div>
+
+            <!-- Project Name -->
+            <div style="margin-bottom:20px;">
+                <label for="projectName">Project Name</label>
+                <input
+                    type="text"
+                    id="projectName"
+                    placeholder="e.g. GitHook, SupaQueue, DevDash..."
+                    style="width:100%;padding:11px 14px;font-size:0.875rem;"
+                />
+            </div>
+
+            <!-- Description -->
+            <div style="margin-bottom:20px;">
+                <label for="repoInput">Project Description / README</label>
+                <textarea
+                    id="repoInput"
+                    rows="6"
+                    placeholder="Paste your GitHub README, project description, or core features here..."
+                    style="width:100%;padding:12px 14px;font-size:0.875rem;line-height:1.6;resize:none;"
+                ></textarea>
+            </div>
+
+            <!-- Format + Generate row -->
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+                <div>
+                    <label for="formatSelect">Target Format</label>
+                    <div class="select-wrap">
+                        <select id="formatSelect" style="width:100%;padding:11px 14px;font-size:0.875rem;cursor:pointer;">
+                            <option value="twitter">X (Twitter) Thread</option>
+                            <option value="linkedin">LinkedIn Post</option>
+                            <option value="hooks">Short Hooks (3 Varianten)</option>
+                        </select>
+                    </div>
+                </div>
+                <div style="display:flex;align-items:flex-end;">
+                    <button id="generateBtn" class="btn-primary" onclick="generateContent()">
+                        <svg id="btnIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3l1.88 5.76a1 1 0 0 0 .95.69H21l-4.94 3.59a1 1 0 0 0-.36 1.11L17.58 20 12 16.27 6.42 20l1.88-5.85a1 1 0 0 0-.36-1.11L3 9.45h6.17a1 1 0 0 0 .95-.69L12 3z"/>
+                        </svg>
+                        <span id="btnLabel">Generate Content</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Output -->
+            <div id="outputSection" style="display:none;margin-top:0;">
+                <hr class="divider" style="margin-top:24px;margin-bottom:24px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+                    <label style="margin:0;">Generated Draft</label>
+                    <button class="btn-secondary" onclick="copyToClipboard()">
+                        <svg id="copyIcon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                        </svg>
+                        <span id="copyText">Copy</span>
+                    </button>
+                </div>
+                <div style="background:#09090b;border:1px solid #1c1c1f;border-radius:10px;padding:18px 20px;">
+                    <div id="outputText"></div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="content border-t border-zinc-900 px-6 py-4 text-center" style="font-size:0.7rem;color:#3f3f46;">
+        &copy; 2026 GitHook &mdash; Build fast, ship globally.
+    </footer>
+
+    <script>
+        /* ─────────────────────────────────────────────
+           UI HELPERS
+        ───────────────────────────────────────────── */
+
+        let githubPanelOpen = false;
+
+        function toggleGitHub() {
+            githubPanelOpen = !githubPanelOpen;
+            const panel = document.getElementById('githubPanel');
+            if (githubPanelOpen) {
+                panel.style.display = 'block';
+                panel.classList.add('slide-down');
+                document.getElementById('githubUrl').focus();
+            } else {
+                panel.style.display = 'none';
+                panel.classList.remove('slide-down');
+            }
+        }
+
+        function showError(msg) {
+            const toast = document.getElementById('errorToast');
+            document.getElementById('errorMsg').textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 6000);
+        }
+
+        function hideError() {
+            document.getElementById('errorToast').classList.remove('show');
+        }
+
+        function setStatus(live) {
+            const badge = document.getElementById('statusBadge');
+            const text  = document.getElementById('statusText');
+            if (live) {
+                badge.classList.add('live');
+                text.textContent = 'GitHub Live';
+            } else {
+                badge.classList.remove('live');
+                text.textContent = 'Offline Mode';
+            }
+        }
+
+        function setFetchLoading(loading) {
+            const btn   = document.getElementById('fetchBtn');
+            const icon  = document.getElementById('fetchIcon');
+            const label = document.getElementById('fetchLabel');
+            btn.disabled = loading;
+            if (loading) {
+                icon.outerHTML = '<div class="spinner-sm" id="fetchIcon"></div>';
+                label.textContent = 'Fetching…';
+            } else {
+                document.getElementById('fetchIcon').outerHTML = `
+                    <svg id="fetchIcon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
+                    </svg>`;
+                label.textContent = 'Fetch';
+            }
+        }
+
+        /* ─────────────────────────────────────────────
+           GITHUB API
+        ───────────────────────────────────────────── */
+
+        function parseGitHubUrl(url) {
+            try {
+                const u = new URL(url.trim());
+                if (u.hostname !== 'github.com') return null;
+                const parts = u.pathname.replace(/^\//, '').replace(/\/$/, '').split('/');
+                if (parts.length < 2 || !parts[0] || !parts[1]) return null;
+                return { owner: parts[0], repo: parts[1] };
+            } catch {
+                return null;
+            }
+        }
+
+        // Decode base64-encoded UTF-8 (handles emojis and non-ASCII)
+        function decodeBase64UTF8(b64) {
+            const binary = atob(b64.replace(/\s/g, ''));
+            const bytes  = Uint8Array.from(binary, c => c.charCodeAt(0));
+            return new TextDecoder('utf-8').decode(bytes);
+        }
+
+        // Strip heavy markdown (images, code blocks, HTML tags, badges)
+        function cleanReadme(raw) {
+            return raw
+                .replace(/```[\s\S]*?```/g, '')        // code blocks
+                .replace(/`[^`]+`/g, '')               // inline code
+                .replace(/!\[.*?\]\(.*?\)/g, '')        // images
+                .replace(/<[^>]+>/g, '')                // HTML tags
+                .replace(/\[!\[.*?\]\(.*?\)\]\(.*?\)/g, '') // badge links
+                .replace(/^\s*#+\s*/gm, '')            // headings
+                .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // links → text
+                .replace(/\r/g, '')
+                .split('\n')
+                .map(l => l.trim())
+                .filter(Boolean)
+                .slice(0, 60)
+                .join('\n');
+        }
+
+        async function fetchGitHub() {
+            hideError();
+            const raw = document.getElementById('githubUrl').value.trim();
+            if (!raw) {
+                showError('Bitte eine GitHub-URL eingeben.');
+                return;
+            }
+
+            const parsed = parseGitHubUrl(raw);
+            if (!parsed) {
+                showError('Ungültige GitHub-URL. Format: https://github.com/username/repo-name');
+                return;
+            }
+
+            const { owner, repo } = parsed;
+            const base = `https://api.github.com/repos/${owner}/${repo}`;
+
+            setFetchLoading(true);
+            setStatus(false);
+
+            try {
+                // Fetch repo info and README in parallel
+                const [repoRes, readmeRes] = await Promise.all([
+                    fetch(base, { headers: { Accept: 'application/vnd.github+json' } }),
+                    fetch(`${base}/readme`, { headers: { Accept: 'application/vnd.github+json' } })
+                ]);
+
+                // Handle HTTP errors
+                if (repoRes.status === 404) {
+                    showError(`Repository "${owner}/${repo}" nicht gefunden (404). Prüfe die URL oder ob das Repo öffentlich ist.`);
+                    return;
+                }
+                if (repoRes.status === 403 || repoRes.status === 429) {
+                    const reset = repoRes.headers.get('X-RateLimit-Reset');
+                    const resetTime = reset ? new Date(parseInt(reset) * 1000).toLocaleTimeString() : 'später';
+                    showError(`GitHub Rate-Limit erreicht. Versuche es um ${resetTime} erneut — oder nutze manuelle Eingabe.`);
+                    return;
+                }
+                if (!repoRes.ok) {
+                    showError(`GitHub API Fehler: ${repoRes.status} ${repoRes.statusText}`);
+                    return;
+                }
+
+                const repoData = await repoRes.json();
+
+                // Parse README (optional — might not exist)
+                let readmeText = repoData.description || '';
+                if (readmeRes.ok) {
+                    const readmeData = await readmeRes.json();
+                    const decoded = decodeBase64UTF8(readmeData.content);
+                    readmeText = cleanReadme(decoded);
+                }
+
+                // Populate fields
+                document.getElementById('projectName').value = repoData.name || repo;
+                document.getElementById('repoInput').value   = readmeText;
+
+                // Show meta pills
+                renderMeta(repoData);
+
+                setStatus(true);
+
+                // Auto-generate
+                generateContent();
+
+            } catch (err) {
+                if (err instanceof TypeError && err.message.includes('fetch')) {
+                    showError('Netzwerkfehler — bitte Internetverbindung prüfen.');
+                } else {
+                    showError(`Unerwarteter Fehler: ${err.message}`);
+                }
+            } finally {
+                setFetchLoading(false);
+            }
+        }
+
+        function renderMeta(data) {
+            const meta = document.getElementById('repoMeta');
+            const pills = [
+                data.language   ? `<span class="meta-pill">⬡ ${data.language}</span>` : '',
+                data.stargazers_count != null
+                    ? `<span class="meta-pill">★ ${data.stargazers_count.toLocaleString()}</span>` : '',
+                data.forks_count != null
+                    ? `<span class="meta-pill">⑂ ${data.forks_count.toLocaleString()} Forks</span>` : '',
+                data.license?.spdx_id
+                    ? `<span class="meta-pill">⚖ ${data.license.spdx_id}</span>` : '',
+                data.topics?.slice(0, 3).map(t => `<span class="meta-pill"># ${t}</span>`).join('') || '',
+            ].filter(Boolean).join('');
+
+            if (pills) {
+                meta.innerHTML = pills;
+                meta.style.display = 'flex';
+            }
+        }
+
+        /* ─────────────────────────────────────────────
+           CONTENT GENERATION
+        ───────────────────────────────────────────── */
+
+        function generateContent() {
+            const name = document.getElementById('projectName').value.trim();
+            const desc = document.getElementById('repoInput').value.trim();
+            const format = document.getElementById('formatSelect').value;
+
+            if (!name && !desc) {
+                const el = document.getElementById('projectName');
+                el.focus();
+                el.style.borderColor = '#ef4444';
+                el.style.boxShadow = '0 0 0 3px rgba(239,68,68,0.15)';
+                setTimeout(() => { el.style.borderColor = ''; el.style.boxShadow = ''; }, 1600);
+                return;
+            }
+
+            const btn      = document.getElementById('generateBtn');
+            const btnLabel = document.getElementById('btnLabel');
+            const outputSec = document.getElementById('outputSection');
+
+            btn.disabled = true;
+            document.getElementById('btnIcon').outerHTML = '<div class="spinner" id="btnIcon"></div>';
+            btnLabel.textContent = 'Generating…';
+
+            setTimeout(() => {
+                const draft = buildDraft(name || 'My Project', desc, format);
+                document.getElementById('outputText').textContent = draft;
+
+                outputSec.style.display = 'block';
+                outputSec.classList.remove('output-appear');
+                void outputSec.offsetWidth; // reflow for re-trigger
+                outputSec.classList.add('output-appear');
+                outputSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+                btn.disabled = false;
+                document.getElementById('btnIcon').outerHTML = `
+                    <svg id="btnIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3l1.88 5.76a1 1 0 0 0 .95.69H21l-4.94 3.59a1 1 0 0 0-.36 1.11L17.58 20 12 16.27 6.42 20l1.88-5.85a1 1 0 0 0-.36-1.11L3 9.45h6.17a1 1 0 0 0 .95-.69L12 3z"/>
+                    </svg>`;
+                btnLabel.textContent = 'Generate Content';
+            }, 1000);
+        }
+
+        /* ─────────────────────────────────────────────
+           DRAFT BUILDERS
+        ───────────────────────────────────────────── */
+
+        function buildDraft(name, desc, format) {
+            const words = desc.toLowerCase().split(/\s+/);
+            const stopWords = new Set(['the','a','an','is','it','in','on','at','to','for','of','and','or','with','that','this','was','are','be','by','from','as','but','you','your','our','we','has','have','can','will','its','all','not','more','also','into','use','used','using','allows','makes']);
+            const keywords = words.filter(w => w.length > 3 && !stopWords.has(w) && /^[a-z]+$/.test(w));
+            const topKeywords = [...new Set(keywords)].slice(0, 6);
+
+            const features  = extractFeatures(desc);
+            const tech      = detectTech(desc);
+            const tagline   = generateTagline(name, desc);
+
+            if (format === 'twitter')   return buildTwitterThread(name, features, tech, tagline);
+            if (format === 'linkedin')  return buildLinkedIn(name, features, tech, tagline);
+            return buildHooks(name, topKeywords, tagline);
+        }
+
+        function extractFeatures(desc) {
+            const bulletLines = desc.split('\n').filter(l => /^\s*[-•*]\s/.test(l));
+            if (bulletLines.length >= 2) {
+                return bulletLines.slice(0, 4).map(l => l.replace(/^\s*[-•*]\s*/, '').trim());
+            }
+            const sentences = desc.split(/[.!?\n]/).map(s => s.trim()).filter(s => s.length > 20 && s.length < 120);
+            return sentences.slice(0, 3);
+        }
+
+        function detectTech(desc) {
+            const techs = ['react','vue','svelte','next','nuxt','typescript','python','rust','go','node','deno','bun','postgres','sqlite','redis','docker','kubernetes','tailwind','prisma','graphql','rest','wasm','openai','vercel','supabase','cloudflare'];
+            return techs.filter(t => desc.toLowerCase().includes(t));
+        }
+
+        function generateTagline(name, desc) {
+            const openers = [
+                `${name} changes how developers approach`,
+                `${name} is the tool I wish existed when`,
+                `${name} makes it dead simple to`,
+                `${name} eliminates the friction around`,
+            ];
+            const closers = ['building in public.', 'shipping faster.', 'staying in flow.', 'reducing complexity.'];
+            const seed = (name.length + desc.length) % 4;
+            return openers[seed] + ' ' + closers[seed];
+        }
+
+        function buildTwitterThread(name, features, tech, tagline) {
+            const techStr = tech.length ? tech.slice(0, 3).join(' + ') : 'modern web tech';
+            const f = features.length >= 3 ? features : ['Zero-config setup', 'Minimal footprint', 'Developer-first UX'];
+            return [
+                `🧵 1/ Just shipped "${name}" — and it already changed my workflow.\n\nHere's what it does and why I built it 👇`,
+                `2/ The problem:\n\nMost tools in this space are overengineered. Too many dependencies, too much config, too little speed.\n\n${name} fixes exactly that.`,
+                `3/ What it actually does:\n\n→ ${f[0]}\n→ ${f[1] || 'Blazing-fast execution'}\n→ ${f[2] || 'Runs locally, no cloud lock-in'}`,
+                `4/ Stack: ${techStr}\n\nNo unnecessary bloat. Every dependency earned its place.`,
+                `5/ ${tagline}\n\nIf you're building something similar, I'd love to hear about it. Drop a reply 👇\n\n#buildinpublic #devtools #opensource`,
+            ].join('\n\n─────────────────────\n\n');
+        }
+
+        function buildLinkedIn(name, features, tech, tagline) {
+            const tags = tech.length ? tech.slice(0, 4).map(t => `#${t}`).join(' ') : '#devtools #webdev';
+            const f = features.length >= 3 ? features : ['Streamlined developer experience', 'Privacy-first by design', 'Lightweight & dependency-free'];
+            return `🚀 Introducing ${name}\n\n${tagline}\n\nAfter weeks of late-night sessions, I've built something I'm genuinely proud of — and I want to share it with this community.\n\n📌 What makes ${name} different:\n\n✦ ${f[0]}\n✦ ${f[1] || 'Built for speed and simplicity'}\n✦ ${f[2] || 'No cloud dependencies, runs entirely local'}\n✦ Open-source from day one\n\nWe spend so much time on tooling that slows us down. ${name} was built to give that time back.\n\nThe codebase is clean, documented, and ready for contributions. If you're interested in devtools, performance, or just building things that matter — I'd love your feedback.\n\n👉 What's one pain point in YOUR current dev workflow?\n\n${tags} #productivity #opensource #buildinpublic`;
+        }
+
+        function buildHooks(name, keywords, tagline) {
+            const kw = keywords[0] || 'complexity';
+            return `⚡ Hook 1 — The Bold Claim\n"I built ${name} and deleted 3 other tools from my workflow. Here's how."\n\n━━━━━━━━━━━━━━━━━━━━━━━━\n\n🔥 Hook 2 — The Pain Point\n"Every dev I know struggles with ${kw}. ${name} solves it in under 60 seconds. No config. No BS."\n\n━━━━━━━━━━━━━━━━━━━━━━━━\n\n🧠 Hook 3 — The Curiosity Gap\n"${tagline}\n\nMost people don't even realize this is possible without a paid API."`;
+        }
+
+        /* ─────────────────────────────────────────────
+           COPY
+        ───────────────────────────────────────────── */
+
+        function copyToClipboard() {
+            const text = document.getElementById('outputText').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                document.getElementById('copyText').textContent = 'Copied!';
+                document.getElementById('copyIcon').innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+                setTimeout(() => {
+                    document.getElementById('copyText').textContent = 'Copy';
+                    document.getElementById('copyIcon').innerHTML = '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
+                }, 2000);
+            });
+        }
+    </script>
+</body>
+</html>
