@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GitHook — Viral Tech Content Generator</title>
+    <title>GitHook — AI-Powered Social Copy Generator</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <style>
         * { box-sizing: border-box; }
@@ -50,7 +50,6 @@
         }
         select option { background: #18181b; }
 
-        /* Spinners */
         @keyframes spin { to { transform: rotate(360deg); } }
         .spinner {
             width: 16px; height: 16px;
@@ -75,7 +74,6 @@
         }
         .output-appear { animation: fadeSlideIn 0.4s ease forwards; }
 
-        /* GitHub import section slide */
         @keyframes slideDown {
             from { opacity: 0; max-height: 0; transform: translateY(-6px); }
             to   { opacity: 1; max-height: 200px; transform: translateY(0); }
@@ -121,7 +119,6 @@
         .btn-secondary:active { transform: scale(0.96); }
         .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        /* GitHub fetch button — subtle blue tint */
         .btn-fetch {
             background: #0f172a;
             color: #7dd3fc;
@@ -142,7 +139,20 @@
         .btn-fetch:active:not(:disabled) { transform: scale(0.97); }
         .btn-fetch:disabled { opacity: 0.5; cursor: not-allowed; }
 
-        /* GitHub import panel */
+        .btn-icon {
+            background: transparent;
+            border: 1px solid #27272a;
+            border-radius: 8px;
+            padding: 6px;
+            cursor: pointer;
+            color: #71717a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .btn-icon:hover { background: #18181b; color: #a1a1aa; border-color: #3f3f46; }
+
         .github-panel {
             background: #0d1117;
             border: 1px solid #1e3a5f;
@@ -150,7 +160,6 @@
             padding: 16px;
         }
 
-        /* Toggle chip */
         .toggle-chip {
             display: inline-flex;
             align-items: center;
@@ -167,6 +176,25 @@
             user-select: none;
         }
         .toggle-chip:hover { background: #172034; border-color: #2563eb55; }
+
+        .tone-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: #71717a;
+            background: #09090b;
+            border: 1px solid #27272a;
+            border-radius: 99px;
+            padding: 5px 12px;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+            user-select: none;
+            white-space: nowrap;
+        }
+        .tone-chip:hover { background: #18181b; color: #a1a1aa; border-color: #3f3f46; }
+        .tone-chip.active { background: #18181b; color: #fafafa; border-color: #71717a; }
 
         label {
             display: block;
@@ -194,12 +222,13 @@
         .badge-dot {
             width: 6px; height: 6px;
             border-radius: 50%;
-            background: #22c55e;
-            box-shadow: 0 0 6px #22c55e88;
+            background: #52525b;
             transition: background 0.2s, box-shadow 0.2s;
         }
         .badge.live { background: #0f1f0f; border-color: #166534; color: #86efac; }
         .badge.live .badge-dot { background: #22c55e; box-shadow: 0 0 8px #22c55eaa; }
+        .badge.ai-mode { background: #130a1f; border-color: #4c1d95; color: #c4b5fd; }
+        .badge.ai-mode .badge-dot { background: #a78bfa; box-shadow: 0 0 8px #a78bfa88; }
 
         .select-wrap { position: relative; }
         .select-wrap::after {
@@ -224,7 +253,6 @@
 
         .divider { border: none; border-top: 1px solid #1c1c1f; margin: 0; }
 
-        /* Error toast */
         #errorToast {
             display: none;
             background: #1c0a0a;
@@ -240,13 +268,7 @@
         }
         #errorToast.show { display: flex; }
 
-        /* Repo meta pill row */
-        .meta-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 10px;
-        }
+        .meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
         .meta-pill {
             display: inline-flex;
             align-items: center;
@@ -257,6 +279,48 @@
             border-radius: 99px;
             padding: 3px 10px;
             color: #93c5fd;
+        }
+
+        .output-mode-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.68rem;
+            font-weight: 600;
+            border-radius: 99px;
+            padding: 2px 9px;
+            letter-spacing: 0.04em;
+        }
+        .mode-ai   { background: #130a1f; border: 1px solid #4c1d95; color: #c4b5fd; }
+        .mode-mock { background: #18181b; border: 1px solid #27272a; color: #52525b; }
+
+        /* Settings Modal */
+        #settingsModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        #settingsModal.open { display: flex; }
+        #settingsBackdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.72);
+            backdrop-filter: blur(4px);
+        }
+        .settings-card {
+            position: relative;
+            background: #111113;
+            border: 1px solid #27272a;
+            border-radius: 16px;
+            padding: 28px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.6);
+            animation: fadeSlideIn 0.25s ease forwards;
         }
 
         ::-webkit-scrollbar { width: 6px; }
@@ -273,12 +337,20 @@
                 <div style="background:#fafafa;color:#09090b;font-weight:900;font-size:0.875rem;letter-spacing:-0.04em;padding:5px 8px;border-radius:8px;">GH</div>
                 <span style="font-weight:700;font-size:1rem;letter-spacing:-0.02em;">
                     GitHook
-                    <span style="font-size:0.7rem;color:#52525b;font-weight:400;font-family:monospace;margin-left:6px;">v3.0</span>
+                    <span style="font-size:0.7rem;color:#52525b;font-weight:400;font-family:monospace;margin-left:6px;">v4.0</span>
                 </span>
             </div>
-            <div id="statusBadge" class="badge">
-                <div class="badge-dot"></div>
-                <span id="statusText">Offline Mode</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+                <div id="statusBadge" class="badge">
+                    <div class="badge-dot" id="statusDot"></div>
+                    <span id="statusText">Offline Mode</span>
+                </div>
+                <button class="btn-icon" onclick="openSettings()" title="AI Settings">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="3"/>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                </button>
             </div>
         </div>
     </header>
@@ -291,8 +363,8 @@
             <h1 style="font-size:clamp(1.75rem,4vw,2.5rem);font-weight:800;letter-spacing:-0.04em;line-height:1.15;background:linear-gradient(135deg,#fafafa 30%,#71717a);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;">
                 Turn your code into<br>viral content.
             </h1>
-            <p style="margin-top:10px;color:#71717a;font-size:0.875rem;max-width:380px;margin-left:auto;margin-right:auto;line-height:1.6;">
-                Import directly from GitHub or paste your description — then generate threads, posts &amp; hooks instantly.
+            <p style="margin-top:10px;color:#71717a;font-size:0.875rem;max-width:420px;margin-left:auto;margin-right:auto;line-height:1.6;">
+                AI-powered social copy from your GitHub repo. Import, describe, generate — ship your story.
             </p>
         </div>
 
@@ -303,7 +375,7 @@
             <div style="margin-bottom:24px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
                     <label style="margin:0;">Import from GitHub</label>
-                    <button class="toggle-chip" onclick="toggleGitHub()" id="toggleChip">
+                    <button class="toggle-chip" onclick="toggleGitHub()">
                         <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
                             <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
                         </svg>
@@ -311,7 +383,6 @@
                     </button>
                 </div>
 
-                <!-- GitHub input — hidden by default -->
                 <div id="githubPanel" style="display:none;">
                     <div class="github-panel">
                         <div style="display:flex;gap:10px;align-items:stretch;">
@@ -329,7 +400,6 @@
                                 <span id="fetchLabel">Fetch</span>
                             </button>
                         </div>
-                        <!-- Meta pills shown after successful fetch -->
                         <div id="repoMeta" class="meta-row" style="display:none;"></div>
                     </div>
                 </div>
@@ -343,7 +413,7 @@
                 <span id="errorMsg">Something went wrong.</span>
             </div>
 
-            <!-- Divider with OR label -->
+            <!-- Divider -->
             <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;">
                 <div style="flex:1;height:1px;background:#1c1c1f;"></div>
                 <span style="font-size:0.7rem;color:#3f3f46;font-weight:500;letter-spacing:0.06em;">OR ENTER MANUALLY</span>
@@ -372,7 +442,17 @@
                 ></textarea>
             </div>
 
-            <!-- Format + Generate row -->
+            <!-- Tone Selector -->
+            <div style="margin-bottom:20px;">
+                <label>Tone</label>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                    <button class="tone-chip active" data-tone="hype" onclick="selectTone(this)">🔥 Hype / Excited</button>
+                    <button class="tone-chip" data-tone="professional" onclick="selectTone(this)">💼 Professional</button>
+                    <button class="tone-chip" data-tone="casual" onclick="selectTone(this)">🧑‍💻 Casual / Dev</button>
+                </div>
+            </div>
+
+            <!-- Format + Generate -->
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
                 <div>
                     <label for="formatSelect">Target Format</label>
@@ -380,7 +460,8 @@
                         <select id="formatSelect" style="width:100%;padding:11px 14px;font-size:0.875rem;cursor:pointer;">
                             <option value="twitter">X (Twitter) Thread</option>
                             <option value="linkedin">LinkedIn Post</option>
-                            <option value="hooks">Short Hooks (3 Varianten)</option>
+                            <option value="indiehackers">IndieHackers / Reddit</option>
+                            <option value="hooks">Short Hooks (3 Variants)</option>
                         </select>
                     </div>
                 </div>
@@ -398,7 +479,10 @@
             <div id="outputSection" style="display:none;margin-top:0;">
                 <hr class="divider" style="margin-top:24px;margin-bottom:24px;">
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-                    <label style="margin:0;">Generated Draft</label>
+                    <div style="display:flex;align-items:center;gap:8px;">
+                        <label style="margin:0;">Generated Draft</label>
+                        <span id="outputModeBadge" class="output-mode-badge mode-mock">◇ Template</span>
+                    </div>
                     <button class="btn-secondary" onclick="copyToClipboard()">
                         <svg id="copyIcon" viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
@@ -412,6 +496,15 @@
             </div>
 
         </div>
+
+        <!-- AI key hint -->
+        <div id="aiHint" style="margin-top:14px;text-align:center;display:none;">
+            <span style="font-size:0.75rem;color:#3f3f46;">
+                Add your Anthropic API key in
+                <button onclick="openSettings()" style="background:none;border:none;color:#71717a;font-size:0.75rem;cursor:pointer;text-decoration:underline;padding:0;">Settings</button>
+                to enable AI-powered generation.
+            </span>
+        </div>
     </main>
 
     <!-- Footer -->
@@ -419,12 +512,92 @@
         &copy; 2026 GitHook &mdash; Build fast, ship globally.
     </footer>
 
+    <!-- Settings Modal -->
+    <div id="settingsModal">
+        <div id="settingsBackdrop" onclick="closeSettings()"></div>
+        <div class="settings-card">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px;">
+                <div>
+                    <h2 style="font-size:1rem;font-weight:700;letter-spacing:-0.02em;margin:0 0 4px;">AI Settings</h2>
+                    <p style="font-size:0.75rem;color:#71717a;margin:0;">Configure your Anthropic API key for AI-powered generation.</p>
+                </div>
+                <button class="btn-icon" onclick="closeSettings()" style="flex-shrink:0;margin-left:12px;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <label for="apiKeyInput">Anthropic API Key</label>
+                <div style="position:relative;">
+                    <input
+                        type="password"
+                        id="apiKeyInput"
+                        placeholder="sk-ant-..."
+                        style="width:100%;padding:11px 42px 11px 14px;font-size:0.875rem;font-family:monospace;"
+                    />
+                    <button
+                        onclick="toggleKeyVisibility()"
+                        style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:#52525b;padding:0;display:flex;"
+                        title="Toggle visibility"
+                    >
+                        <svg id="eyeIcon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Security notice -->
+            <div style="background:#0a0a0b;border:1px solid #1c1c1f;border-radius:10px;padding:14px;margin-bottom:16px;">
+                <div style="display:flex;gap:10px;align-items:flex-start;">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#22c55e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    </svg>
+                    <div style="font-size:0.75rem;color:#52525b;line-height:1.6;">
+                        <strong style="color:#71717a;display:block;margin-bottom:2px;">Your key never leaves your browser.</strong>
+                        Stored only in <code style="font-size:0.7rem;background:#18181b;padding:1px 5px;border-radius:4px;color:#a1a1aa;">localStorage</code>. Sent directly to <code style="font-size:0.7rem;background:#18181b;padding:1px 5px;border-radius:4px;color:#a1a1aa;">api.anthropic.com</code> — no proxy, no backend, no third parties.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model info -->
+            <div style="background:#0a0a0b;border:1px solid #1c1c1f;border-radius:10px;padding:12px 14px;margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+                <div style="font-size:0.75rem;color:#52525b;">
+                    <span style="color:#71717a;font-weight:500;">Model</span>
+                    <code style="font-size:0.7rem;background:#18181b;padding:1px 6px;border-radius:4px;color:#a1a1aa;margin-left:6px;">claude-haiku-4-5</code>
+                </div>
+                <div style="font-size:0.7rem;color:#3f3f46;">~$0.001 / generation</div>
+            </div>
+
+            <div style="display:flex;gap:10px;">
+                <button onclick="saveApiKey()" class="btn-primary" style="flex:1;">Save Key</button>
+                <button id="clearKeyBtn" onclick="clearApiKey()" class="btn-secondary" style="display:none;">
+                    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+                    </svg>
+                    Clear
+                </button>
+            </div>
+
+            <div id="saveStatus" style="display:none;margin-top:12px;font-size:0.75rem;text-align:center;color:#22c55e;">
+                ✓ API key saved
+            </div>
+        </div>
+    </div>
+
     <script>
         /* ─────────────────────────────────────────────
-           UI HELPERS
+           STATE
         ───────────────────────────────────────────── */
 
         let githubPanelOpen = false;
+        let selectedTone = 'hype';
+
+        /* ─────────────────────────────────────────────
+           UI HELPERS
+        ───────────────────────────────────────────── */
 
         function toggleGitHub() {
             githubPanelOpen = !githubPanelOpen;
@@ -450,25 +623,28 @@
             document.getElementById('errorToast').classList.remove('show');
         }
 
-        function setStatus(live) {
+        function setStatus(mode) {
+            // mode: 'offline' | 'github' | 'ai'
             const badge = document.getElementById('statusBadge');
             const text  = document.getElementById('statusText');
-            if (live) {
+            badge.className = 'badge';
+            if (mode === 'github') {
                 badge.classList.add('live');
                 text.textContent = 'GitHub Live';
+            } else if (mode === 'ai') {
+                badge.classList.add('ai-mode');
+                text.textContent = 'AI Mode';
             } else {
-                badge.classList.remove('live');
                 text.textContent = 'Offline Mode';
             }
         }
 
         function setFetchLoading(loading) {
             const btn   = document.getElementById('fetchBtn');
-            const icon  = document.getElementById('fetchIcon');
             const label = document.getElementById('fetchLabel');
             btn.disabled = loading;
             if (loading) {
-                icon.outerHTML = '<div class="spinner-sm" id="fetchIcon"></div>';
+                document.getElementById('fetchIcon').outerHTML = '<div class="spinner-sm" id="fetchIcon"></div>';
                 label.textContent = 'Fetching…';
             } else {
                 document.getElementById('fetchIcon').outerHTML = `
@@ -478,6 +654,84 @@
                 label.textContent = 'Fetch';
             }
         }
+
+        function selectTone(el) {
+            document.querySelectorAll('.tone-chip').forEach(c => c.classList.remove('active'));
+            el.classList.add('active');
+            selectedTone = el.dataset.tone;
+        }
+
+        function setOutputMode(mode) {
+            const badge = document.getElementById('outputModeBadge');
+            if (mode === 'ai') {
+                badge.className = 'output-mode-badge mode-ai';
+                badge.textContent = '✦ AI Generated';
+            } else {
+                badge.className = 'output-mode-badge mode-mock';
+                badge.textContent = '◇ Template';
+            }
+        }
+
+        function updateAiHint() {
+            document.getElementById('aiHint').style.display = getApiKey() ? 'none' : 'block';
+        }
+
+        /* ─────────────────────────────────────────────
+           SETTINGS MODAL
+        ───────────────────────────────────────────── */
+
+        function getApiKey() {
+            return localStorage.getItem('githook_anthropic_key') || '';
+        }
+
+        function openSettings() {
+            const existing = getApiKey();
+            document.getElementById('apiKeyInput').value = existing;
+            document.getElementById('clearKeyBtn').style.display = existing ? 'flex' : 'none';
+            document.getElementById('saveStatus').style.display = 'none';
+            document.getElementById('settingsModal').classList.add('open');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('open');
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('apiKeyInput').value.trim();
+            if (!val) {
+                const inp = document.getElementById('apiKeyInput');
+                inp.style.borderColor = '#ef4444';
+                setTimeout(() => { inp.style.borderColor = ''; }, 1400);
+                return;
+            }
+            localStorage.setItem('githook_anthropic_key', val);
+            document.getElementById('clearKeyBtn').style.display = 'flex';
+            document.getElementById('saveStatus').style.display = 'block';
+            updateAiHint();
+            setTimeout(closeSettings, 900);
+        }
+
+        function clearApiKey() {
+            localStorage.removeItem('githook_anthropic_key');
+            document.getElementById('apiKeyInput').value = '';
+            document.getElementById('clearKeyBtn').style.display = 'none';
+            document.getElementById('saveStatus').style.display = 'none';
+            updateAiHint();
+        }
+
+        function toggleKeyVisibility() {
+            const input = document.getElementById('apiKeyInput');
+            const icon  = document.getElementById('eyeIcon');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.innerHTML = '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>';
+            } else {
+                input.type = 'password';
+                icon.innerHTML = '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+            }
+        }
+
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
 
         /* ─────────────────────────────────────────────
            GITHUB API
@@ -490,43 +744,33 @@
                 const parts = u.pathname.replace(/^\//, '').replace(/\/$/, '').split('/');
                 if (parts.length < 2 || !parts[0] || !parts[1]) return null;
                 return { owner: parts[0], repo: parts[1] };
-            } catch {
-                return null;
-            }
+            } catch { return null; }
         }
 
-        // Decode base64-encoded UTF-8 (handles emojis and non-ASCII)
         function decodeBase64UTF8(b64) {
             const binary = atob(b64.replace(/\s/g, ''));
             const bytes  = Uint8Array.from(binary, c => c.charCodeAt(0));
             return new TextDecoder('utf-8').decode(bytes);
         }
 
-        // Strip heavy markdown (images, code blocks, HTML tags, badges)
         function cleanReadme(raw) {
             return raw
-                .replace(/```[\s\S]*?```/g, '')        // code blocks
-                .replace(/`[^`]+`/g, '')               // inline code
-                .replace(/!\[.*?\]\(.*?\)/g, '')        // images
-                .replace(/<[^>]+>/g, '')                // HTML tags
-                .replace(/\[!\[.*?\]\(.*?\)\]\(.*?\)/g, '') // badge links
-                .replace(/^\s*#+\s*/gm, '')            // headings
-                .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1') // links → text
+                .replace(/```[\s\S]*?```/g, '')
+                .replace(/`[^`]+`/g, '')
+                .replace(/!\[.*?\]\(.*?\)/g, '')
+                .replace(/<[^>]+>/g, '')
+                .replace(/\[!\[.*?\]\(.*?\)\]\(.*?\)/g, '')
+                .replace(/^\s*#+\s*/gm, '')
+                .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
                 .replace(/\r/g, '')
-                .split('\n')
-                .map(l => l.trim())
-                .filter(Boolean)
-                .slice(0, 60)
-                .join('\n');
+                .split('\n').map(l => l.trim()).filter(Boolean)
+                .slice(0, 60).join('\n');
         }
 
         async function fetchGitHub() {
             hideError();
             const raw = document.getElementById('githubUrl').value.trim();
-            if (!raw) {
-                showError('Bitte eine GitHub-URL eingeben.');
-                return;
-            }
+            if (!raw) { showError('Bitte eine GitHub-URL eingeben.'); return; }
 
             const parsed = parseGitHubUrl(raw);
             if (!parsed) {
@@ -536,18 +780,14 @@
 
             const { owner, repo } = parsed;
             const base = `https://api.github.com/repos/${owner}/${repo}`;
-
             setFetchLoading(true);
-            setStatus(false);
 
             try {
-                // Fetch repo info and README in parallel
                 const [repoRes, readmeRes] = await Promise.all([
                     fetch(base, { headers: { Accept: 'application/vnd.github+json' } }),
                     fetch(`${base}/readme`, { headers: { Accept: 'application/vnd.github+json' } })
                 ]);
 
-                // Handle HTTP errors
                 if (repoRes.status === 404) {
                     showError(`Repository "${owner}/${repo}" nicht gefunden (404). Prüfe die URL oder ob das Repo öffentlich ist.`);
                     return;
@@ -564,25 +804,16 @@
                 }
 
                 const repoData = await repoRes.json();
-
-                // Parse README (optional — might not exist)
                 let readmeText = repoData.description || '';
                 if (readmeRes.ok) {
                     const readmeData = await readmeRes.json();
-                    const decoded = decodeBase64UTF8(readmeData.content);
-                    readmeText = cleanReadme(decoded);
+                    readmeText = cleanReadme(decodeBase64UTF8(readmeData.content));
                 }
 
-                // Populate fields
                 document.getElementById('projectName').value = repoData.name || repo;
                 document.getElementById('repoInput').value   = readmeText;
-
-                // Show meta pills
                 renderMeta(repoData);
-
-                setStatus(true);
-
-                // Auto-generate
+                setStatus('github');
                 generateContent();
 
             } catch (err) {
@@ -600,28 +831,113 @@
             const meta = document.getElementById('repoMeta');
             const pills = [
                 data.language   ? `<span class="meta-pill">⬡ ${data.language}</span>` : '',
-                data.stargazers_count != null
-                    ? `<span class="meta-pill">★ ${data.stargazers_count.toLocaleString()}</span>` : '',
-                data.forks_count != null
-                    ? `<span class="meta-pill">⑂ ${data.forks_count.toLocaleString()} Forks</span>` : '',
-                data.license?.spdx_id
-                    ? `<span class="meta-pill">⚖ ${data.license.spdx_id}</span>` : '',
+                data.stargazers_count != null ? `<span class="meta-pill">★ ${data.stargazers_count.toLocaleString()}</span>` : '',
+                data.forks_count != null ? `<span class="meta-pill">⑂ ${data.forks_count.toLocaleString()} Forks</span>` : '',
+                data.license?.spdx_id ? `<span class="meta-pill">⚖ ${data.license.spdx_id}</span>` : '',
                 data.topics?.slice(0, 3).map(t => `<span class="meta-pill"># ${t}</span>`).join('') || '',
             ].filter(Boolean).join('');
-
-            if (pills) {
-                meta.innerHTML = pills;
-                meta.style.display = 'flex';
-            }
+            if (pills) { meta.innerHTML = pills; meta.style.display = 'flex'; }
         }
 
         /* ─────────────────────────────────────────────
-           CONTENT GENERATION
+           AI GENERATION — Anthropic API (client-side)
         ───────────────────────────────────────────── */
 
-        function generateContent() {
-            const name = document.getElementById('projectName').value.trim();
-            const desc = document.getElementById('repoInput').value.trim();
+        const SYSTEM_PROMPT = `You are a "Build in Public" social media copywriter for indie hackers and developer-founders. You write authentic, punchy content that resonates with the tech community.
+
+Your personality:
+- You celebrate shipping and building over perfection
+- You speak developer-to-developer, never corporate
+- You use specific, concrete details rather than vague hype
+- You understand virality: hooks, tension, payoff
+- You keep it real — no fake energy, no buzzword salads
+
+Output ONLY the post content itself — no explanations, no meta-commentary, no preamble like "Here's your post:". Just the raw copy, ready to paste.`;
+
+        function buildUserPrompt(name, description, format, tone) {
+            const toneGuide = {
+                hype:         'Tone: High energy, excited, use emojis strategically. This is a launch moment — make it feel like one.',
+                professional: 'Tone: Confident and polished. Professional but not stuffy. Clear value proposition. Minimal emojis.',
+                casual:       'Tone: Casual, developer-to-developer. Conversational, honest, maybe self-deprecating. Like posting in a Discord server.',
+            }[tone] || '';
+
+            const formatGuide = {
+                twitter: `Format: A Twitter/X thread of exactly 5 tweets.
+- Tweet 1: Killer hook — stops scrolling, states what was built, instant curiosity.
+- Tweet 2: The problem. Make it relatable.
+- Tweet 3: What it does. Use bullet points with →
+- Tweet 4: Tech stack / how it was built.
+- Tweet 5: Call to action + community invitation. End with #buildinpublic and 2-3 hashtags.
+Separate each tweet with:\n\n─────────────────────\n\n`,
+                linkedin: `Format: LinkedIn post — Problem → Solution → Value structure.
+- Opening hook (1-2 bold lines)
+- The problem (personal story angle)
+- What was built and why it's different
+- Key features as bullet points with ✦
+- Closing question to invite comments
+- 4-6 relevant hashtags`,
+                indiehackers: `Format: IndieHackers / Reddit post (r/SideProject or r/webdev style).
+- Casual title line
+- Brief personal context: why it was built
+- What it does, technically honest
+- Current status
+- Invite feedback and questions
+- No excessive hype. Real talk.`,
+                hooks: `Format: Exactly 3 standalone hook variations.
+- Hook 1: The Bold Claim
+- Hook 2: The Pain Point
+- Hook 3: The Curiosity Gap
+Separate each with:\n\n━━━━━━━━━━━━━━━━━━━━━━━━\n\n`,
+            }[format] || '';
+
+            return `Project name: ${name || 'My Project'}
+
+Description / README:
+${description || '(no description provided)'}
+
+${toneGuide}
+
+${formatGuide}
+
+Write the social media copy now.`;
+        }
+
+        async function generateSocialDraft(name, description, format, tone) {
+            const apiKey = getApiKey();
+            if (!apiKey) throw new Error('NO_API_KEY');
+
+            const response = await fetch('https://api.anthropic.com/v1/messages', {
+                method: 'POST',
+                headers: {
+                    'x-api-key': apiKey,
+                    'anthropic-version': '2023-06-01',
+                    'anthropic-dangerous-direct-browser-access': 'true',
+                    'content-type': 'application/json',
+                },
+                body: JSON.stringify({
+                    model: 'claude-haiku-4-5',
+                    max_tokens: 1024,
+                    system: SYSTEM_PROMPT,
+                    messages: [{ role: 'user', content: buildUserPrompt(name, description, format, tone) }],
+                }),
+            });
+
+            if (!response.ok) {
+                const errBody = await response.json().catch(() => ({}));
+                throw new Error(errBody?.error?.message || `API error ${response.status}`);
+            }
+
+            const data = await response.json();
+            return data.content?.[0]?.text || '';
+        }
+
+        /* ─────────────────────────────────────────────
+           CONTENT GENERATION (orchestrator)
+        ───────────────────────────────────────────── */
+
+        async function generateContent() {
+            const name   = document.getElementById('projectName').value.trim();
+            const desc   = document.getElementById('repoInput').value.trim();
             const format = document.getElementById('formatSelect').value;
 
             if (!name && !desc) {
@@ -633,59 +949,69 @@
                 return;
             }
 
-            const btn      = document.getElementById('generateBtn');
-            const btnLabel = document.getElementById('btnLabel');
+            const btn       = document.getElementById('generateBtn');
+            const btnLabel  = document.getElementById('btnLabel');
             const outputSec = document.getElementById('outputSection');
 
             btn.disabled = true;
             document.getElementById('btnIcon').outerHTML = '<div class="spinner" id="btnIcon"></div>';
             btnLabel.textContent = 'Generating…';
+            hideError();
 
-            setTimeout(() => {
-                const draft = buildDraft(name || 'My Project', desc, format);
-                document.getElementById('outputText').textContent = draft;
+            let draft  = '';
+            let usedAI = false;
 
-                outputSec.style.display = 'block';
-                outputSec.classList.remove('output-appear');
-                void outputSec.offsetWidth; // reflow for re-trigger
-                outputSec.classList.add('output-appear');
-                outputSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            try {
+                draft  = await generateSocialDraft(name || 'My Project', desc, format, selectedTone);
+                usedAI = true;
+                if (document.getElementById('statusText').textContent !== 'GitHub Live') {
+                    setStatus('ai');
+                }
+            } catch (err) {
+                if (err.message !== 'NO_API_KEY') {
+                    showError(`AI generation failed (${err.message}) — using template fallback.`);
+                }
+                draft = buildDraft(name || 'My Project', desc, format);
+            }
 
-                btn.disabled = false;
-                document.getElementById('btnIcon').outerHTML = `
-                    <svg id="btnIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 3l1.88 5.76a1 1 0 0 0 .95.69H21l-4.94 3.59a1 1 0 0 0-.36 1.11L17.58 20 12 16.27 6.42 20l1.88-5.85a1 1 0 0 0-.36-1.11L3 9.45h6.17a1 1 0 0 0 .95-.69L12 3z"/>
-                    </svg>`;
-                btnLabel.textContent = 'Generate Content';
-            }, 1000);
+            document.getElementById('outputText').textContent = draft;
+            setOutputMode(usedAI ? 'ai' : 'mock');
+
+            outputSec.style.display = 'block';
+            outputSec.classList.remove('output-appear');
+            void outputSec.offsetWidth;
+            outputSec.classList.add('output-appear');
+            outputSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+            btn.disabled = false;
+            document.getElementById('btnIcon').outerHTML = `
+                <svg id="btnIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3l1.88 5.76a1 1 0 0 0 .95.69H21l-4.94 3.59a1 1 0 0 0-.36 1.11L17.58 20 12 16.27 6.42 20l1.88-5.85a1 1 0 0 0-.36-1.11L3 9.45h6.17a1 1 0 0 0 .95-.69L12 3z"/>
+                </svg>`;
+            btnLabel.textContent = 'Generate Content';
         }
 
         /* ─────────────────────────────────────────────
-           DRAFT BUILDERS
+           STATIC TEMPLATE FALLBACKS
         ───────────────────────────────────────────── */
 
         function buildDraft(name, desc, format) {
             const words = desc.toLowerCase().split(/\s+/);
-            const stopWords = new Set(['the','a','an','is','it','in','on','at','to','for','of','and','or','with','that','this','was','are','be','by','from','as','but','you','your','our','we','has','have','can','will','its','all','not','more','also','into','use','used','using','allows','makes']);
-            const keywords = words.filter(w => w.length > 3 && !stopWords.has(w) && /^[a-z]+$/.test(w));
-            const topKeywords = [...new Set(keywords)].slice(0, 6);
-
-            const features  = extractFeatures(desc);
-            const tech      = detectTech(desc);
-            const tagline   = generateTagline(name, desc);
-
-            if (format === 'twitter')   return buildTwitterThread(name, features, tech, tagline);
-            if (format === 'linkedin')  return buildLinkedIn(name, features, tech, tagline);
-            return buildHooks(name, topKeywords, tagline);
+            const stop  = new Set(['the','a','an','is','it','in','on','at','to','for','of','and','or','with','that','this','was','are','be','by','from','as','but','you','your','our','we','has','have','can','will','its','all','not','more','also','into','use','used','using','allows','makes']);
+            const kws   = [...new Set(words.filter(w => w.length > 3 && !stop.has(w) && /^[a-z]+$/.test(w)))].slice(0, 6);
+            const features = extractFeatures(desc);
+            const tech     = detectTech(desc);
+            const tagline  = generateTagline(name, desc);
+            if (format === 'twitter')      return buildTwitterThread(name, features, tech, tagline);
+            if (format === 'linkedin')     return buildLinkedIn(name, features, tech, tagline);
+            if (format === 'indiehackers') return buildIndieHackers(name, desc, features, tech);
+            return buildHooks(name, kws, tagline);
         }
 
         function extractFeatures(desc) {
-            const bulletLines = desc.split('\n').filter(l => /^\s*[-•*]\s/.test(l));
-            if (bulletLines.length >= 2) {
-                return bulletLines.slice(0, 4).map(l => l.replace(/^\s*[-•*]\s*/, '').trim());
-            }
-            const sentences = desc.split(/[.!?\n]/).map(s => s.trim()).filter(s => s.length > 20 && s.length < 120);
-            return sentences.slice(0, 3);
+            const bullets = desc.split('\n').filter(l => /^\s*[-•*]\s/.test(l));
+            if (bullets.length >= 2) return bullets.slice(0, 4).map(l => l.replace(/^\s*[-•*]\s*/, '').trim());
+            return desc.split(/[.!?\n]/).map(s => s.trim()).filter(s => s.length > 20 && s.length < 120).slice(0, 3);
         }
 
         function detectTech(desc) {
@@ -694,12 +1020,7 @@
         }
 
         function generateTagline(name, desc) {
-            const openers = [
-                `${name} changes how developers approach`,
-                `${name} is the tool I wish existed when`,
-                `${name} makes it dead simple to`,
-                `${name} eliminates the friction around`,
-            ];
+            const openers = [`${name} changes how developers approach`, `${name} is the tool I wish existed when`, `${name} makes it dead simple to`, `${name} eliminates the friction around`];
             const closers = ['building in public.', 'shipping faster.', 'staying in flow.', 'reducing complexity.'];
             const seed = (name.length + desc.length) % 4;
             return openers[seed] + ' ' + closers[seed];
@@ -723,8 +1044,14 @@
             return `🚀 Introducing ${name}\n\n${tagline}\n\nAfter weeks of late-night sessions, I've built something I'm genuinely proud of — and I want to share it with this community.\n\n📌 What makes ${name} different:\n\n✦ ${f[0]}\n✦ ${f[1] || 'Built for speed and simplicity'}\n✦ ${f[2] || 'No cloud dependencies, runs entirely local'}\n✦ Open-source from day one\n\nWe spend so much time on tooling that slows us down. ${name} was built to give that time back.\n\nThe codebase is clean, documented, and ready for contributions. If you're interested in devtools, performance, or just building things that matter — I'd love your feedback.\n\n👉 What's one pain point in YOUR current dev workflow?\n\n${tags} #productivity #opensource #buildinpublic`;
         }
 
-        function buildHooks(name, keywords, tagline) {
-            const kw = keywords[0] || 'complexity';
+        function buildIndieHackers(name, desc, features, tech) {
+            const techStr = tech.length ? tech.slice(0, 3).join(', ') : 'vanilla JS';
+            const f = features.length >= 2 ? features : ['Solves the main pain point', 'Runs locally, no signup needed'];
+            return `Show IH: I built ${name} — a weekend project that actually got useful\n\nHey everyone,\n\nBuilt this over the weekend because I kept running into the same friction in my workflow. Nothing fancy, but it's been surprisingly useful so I figured I'd share it.\n\nWhat it does:\n${f.map(feat => `- ${feat}`).join('\n')}\n\nTech: ${techStr}. Kept it simple on purpose — wanted zero setup overhead.\n\nCurrent status: works for my use case, rough around the edges. Would love feedback on whether this solves a problem for anyone else, or if I'm building for an audience of one.\n\nHappy to answer questions about the implementation. What would you add or change?\n\n— built in public, warts and all`;
+        }
+
+        function buildHooks(name, kws, tagline) {
+            const kw = kws[0] || 'complexity';
             return `⚡ Hook 1 — The Bold Claim\n"I built ${name} and deleted 3 other tools from my workflow. Here's how."\n\n━━━━━━━━━━━━━━━━━━━━━━━━\n\n🔥 Hook 2 — The Pain Point\n"Every dev I know struggles with ${kw}. ${name} solves it in under 60 seconds. No config. No BS."\n\n━━━━━━━━━━━━━━━━━━━━━━━━\n\n🧠 Hook 3 — The Curiosity Gap\n"${tagline}\n\nMost people don't even realize this is possible without a paid API."`;
         }
 
@@ -743,6 +1070,12 @@
                 }, 2000);
             });
         }
+
+        /* ─────────────────────────────────────────────
+           INIT
+        ───────────────────────────────────────────── */
+
+        updateAiHint();
     </script>
 </body>
 </html>
